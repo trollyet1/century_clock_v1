@@ -1,0 +1,162 @@
+century_clock spec:
+input : 
+clk 
+reset_n
+button 3:unit_sel ,up, down ,reset
+switch  :display 
+output 7seg 8 led : yyyy/mm/dd
+
+mô tả :
+thời gian khởi tạo 00:00:00 01-01-2025-đến 3035 (tức là khi mất nguồn hoặc hard reset thì sẽ về nút này)
+để bình thường sẽ đếm lên 
+switch 0 : hiện thị giờ phút giây 
+switch 1 : hiện thị ngày tháng năm 
+ấn nút unit_sel : vào mode unit_sel làm cho đơn vị cần đổi được nhấp nháy , sẽ phụ thuộc vào trạng thái switch để biết đổi đc cái gì ,tối đa 3 cái 
+ấn up , down tăng giảm số tuỳ theo đơn vị 
+nút reset : sẽ reset mọi thứ về mặc định , và sẽ reset của unit đấy nếu trong mode unit_sel
+
+Khối tạo xung 1s : tạo clock 1s 
+
+khối đếm :dùng clock 1 giây
+mỗi bộ đếm sẽ xuất ra tín hiệu cho 1 bộ chuyển đổi bin_to_bcd
+đếm 60(2)
+Đếm 24 giờ
+Đếm ngày : 
+Đếm tháng : 
+Đếm năm : đếm năm 
+
+Khối điều khiển : dùng clk 1 giây 
+Nhận tín hiệu của khối đếm và tín hiệu từ các nút bấm , switch và đưa tín hiệu cho đầu ra 
+khối bin_to_bcd : giải mã tín hiệu từ bộ đếm sang mã bcd và đưa sang bộ hiện thị 
+khối debounced : các nút đầu vào 
+Khối xử lý số ngày đưa về cho bộ ngày để biết tối đa được đếm đến bao nhiêu 
+Khối mode : xử lý các mode của nút bấm 
+ 
+Khối hiện thị:
+Giải mã 7 thanh bcd_to_7seg : nếu ko có thông tin sẽ tắt đèn , bộ này sẽ nối vào bộ blink_led
+có 2 trạng thái để hiện thị 
+blink_led : giữ nguyên giá trị hiện tại của led tắt led đi bật lại (theo clock 1HZ)
+
+
+
+vấn đề : ấn 2 nút cùng lúc có cần bộ xử lý không 
+
+kit làm đồng hồ : DE2 
+Đầu ra của led 7 thanh để tên là HEX_[_]
+
+debounced
+
+ấn xuống là 0 , nhả là 1 
+
+one hot mode 
+
+có thể nối thẳng theo kiểu (display? day : sec ;)
+
+
+mod 
+normal :
+nhận dữ liệu từ switch để cho ra cách hiện thị đầu ra 
+nếu ko có tín hiệu gì thì tự quay về normal 
+nếu có btn_reset thì chuyển sang reset_all 
+nếu có btn_unit_sel chuyển sang unit_sel
+reset_all:
+đưa tín hiệu reset vào toàn bộ các module nhỏ hơn , quay về normal 
+unit_sel: 
+dóng băng thời gian 
+chuyển thẳng sang mode đơn vị 0 
+đơn vị 0: 
+nháp nháy tín hiệu của đơn vị 1 (phụ thuộc vào giá trị switch)
+nhận tín hiệu up/down thì trả 1 tín hiệu up/down để xử lý 
+nhận tín hiệu reset thì truyền tín hiệu reset đến bộ ta xử lý 
+nhận tín hiệu unit_sel thì chuyển sang mode đơn vị 1
+đơn vị 1 và đơn vị 2 tương tự nhưng đơn vị 2 sẽ nhảy về trạng thái normal 
+các module của tôi 
+module debounce_button(input clk,input rst_n,input btn_in,output reg btn_out);
+gen_1hz_clk u_clk_div (
+        .clk    (clk),
+        .rst_n  (rst_n),
+        .clk_1hz(clk_1hz)
+    );
+    sec_counter u_sec (
+        .clk_1hz  (clk_1hz),
+        .rst_n    (rst_n),
+        .sec0     (sec0),
+        .sec1     (sec1),
+        .carry_sec(carry_sec)
+    );
+    min_counter u_min (
+        .clk_1hz  (clk_1hz),
+        .rst_n    (rst_n),
+        .carry_sec(carry_sec),
+        .min0     (min0),
+        .min1     (min1),
+        .carry_min(carry_min)
+    );
+    hour_counter u_hour (
+        .clk_1hz  (clk_1hz),
+        .rst_n    (rst_n),
+        .carry_min(carry_min),
+        .hour0    (hour0),
+        .hour1    (hour1),
+        .carry_hour(carry_hour) 
+    );
+    day_counter u_day (
+        .clk_1hz  (clk_1hz),
+        .rst_n    (rst_n),
+        .carry_hour(carry_hour),
+        .max_day  (max_day),
+        .day0     (day0),
+        .day1     (day1),
+        .carry_day(carry_day)
+    );
+    month_counter u_month (
+        .clk_1hz(clk_1hz),
+        .rst_n(rst_n),
+        .carry_day(carry_day),
+        .month0(month0),
+        .month1(month1),
+        .carry_month(carry_month)
+    );
+    year_counter u_year (
+        .clk_1hz(clk_1hz),
+        .rst_n(rst_n),
+        .carry_month(carry_month),
+        .year0(year0),
+        .year1(year1),
+        .year2(year2),
+        .year3(year3),
+        .carry_year(carry_year)
+    );
+    day_handle u_day_handle (
+        .month1(month1),
+        .month0(month0),
+        .year3(year3),
+        .year2(year2),
+        .year1(year1),
+        .year0(year0),
+        .max_day(max_day)
+    );
+        bcd32_to_7seg8 u_bcd_to_seg (
+        .bcd_in (bcd_time_1),
+        .seg_out(seg_bus)
+    );
+    module debounce_button(
+    input clk,
+    input rst_n,
+    input btn_in,
+    output reg btn_out
+);
+module blink_led(
+    input clk_1hz,
+    input rst_n,
+    input [55:0] seg_in,
+    input [7:0] blink_ctrl,
+    output reg [6:0] hex0,//  sec0  - day0
+    output reg [6:0] hex1,//  sec1  - day1
+    output reg [6:0] hex2,//  min0  - mon0
+    output reg [6:0] hex3,//  min1  - mon1
+    output reg [6:0] hex4,//  hour0 - year0
+    output reg [6:0] hex5,//  hour1 - year1
+    output reg [6:0] hex6,//  off     - year2 
+    output reg [6:0] hex7//   off     - year3
+);
