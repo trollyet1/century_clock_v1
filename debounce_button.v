@@ -5,7 +5,7 @@ module debounce_button(
     output reg btn_out
 );
 
-    reg [15:0] cnt;
+    reg [19:0] cnt;
     reg btn_sync_0, btn_sync_1;
     // đồng hồ hoá thời gian bằng 2ff
     always @(posedge clk or negedge rst_n) begin
@@ -24,7 +24,7 @@ module debounce_button(
             btn_out <= 0;
         end else if (btn_sync_1 != btn_out) begin
             cnt <= cnt + 1;
-            if (cnt == 16'hFFFF) begin
+            if (cnt == 20'hFFFFF) begin
                 btn_out <= btn_sync_1;
                 cnt <= 0;
             end

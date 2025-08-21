@@ -3,7 +3,7 @@ module gen_1hz_clk (
     input rst_n,
     output reg clk_1hz
 );
-    localparam frequency = 50_000_000; //tần số đồng hồ mạch fpaga
+    localparam frequency = 500; //tần số đồng hồ mạch fpaga
     reg [25:0] cnt; //tạm thời chạy max cho tần 67 Mhz
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin

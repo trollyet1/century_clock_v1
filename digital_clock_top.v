@@ -104,6 +104,7 @@ module digital_clock_top (
     );
 
     sec_counter u_sec (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .freeze_time(freeze_time),
@@ -113,6 +114,7 @@ module digital_clock_top (
         .carry_sec(carry_sec)
     );
     min_counter u_min (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .carry_sec(carry_sec),
@@ -123,6 +125,7 @@ module digital_clock_top (
         .carry_min(carry_min)
     );
     hour_counter u_hour (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .freeze_time(freeze_time),
@@ -142,6 +145,7 @@ module digital_clock_top (
         .max_day(max_day)
     );
     day_counter u_day (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .carry_hour(carry_hour),
@@ -153,6 +157,7 @@ module digital_clock_top (
         .carry_day(carry_day)
     );
     month_counter u_month (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .carry_day(carry_day),
@@ -163,6 +168,7 @@ module digital_clock_top (
         .carry_month(carry_month)
     );
     year_counter u_year (
+        .clk(clk),
         .clk_1hz(clk_1hz),
         .rst_n(rst_n & ~rst_all),
         .carry_month(carry_month),

@@ -1,4 +1,5 @@
 module day_counter (
+    input clk,
     input clk_1hz,
     input rst_n,
     input carry_hour,
@@ -12,6 +13,16 @@ module day_counter (
     wire edit_reset, edit_down, edit_up;
     assign {edit_reset, edit_down, edit_up} = edit_ctrl;
 
+    reg clk_1hz_d;
+    wire tick_1hz;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) 
+            clk_1hz_d <= 1'b0;
+        else 
+            clk_1hz_d <= clk_1hz;
+    end
+    assign tick_1hz = clk_1hz & ~clk_1hz_d;
+
     reg[3:0] day0_max , day1_max;
     always @(max_day) begin
         case (max_day)
@@ -22,7 +33,7 @@ module day_counter (
             default: begin day1_max = 3; day0_max = 1; end
         endcase
     end
-    always @(posedge clk_1hz or negedge rst_n) begin
+    always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             day0 <= 1;
             day1 <= 0;
@@ -51,7 +62,7 @@ module day_counter (
                     end
                 end
         end
-        else if (carry_hour) begin
+        else if (carry_hour && tick_1hz) begin
             if(day1 == day1_max && day0 == day0_max) begin 
                 day0 <= 1;
                 day1 <= 0;
